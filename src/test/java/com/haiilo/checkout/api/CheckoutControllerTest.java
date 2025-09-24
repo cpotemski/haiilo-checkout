@@ -1,0 +1,32 @@
+package com.haiilo.checkout.api;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class CheckoutControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void addCartItemReturnsUpdatedSummary() throws Exception {
+        mockMvc.perform(post("/checkout/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Session-Id", "session-123")
+                        .content("{\"sku\":\"APPLE\",\"qty\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].sku").value("APPLE"))
+                .andExpect(jsonPath("$.items[0].qty").value(2))
+                .andExpect(jsonPath("$.total").value(0));
+    }
+}
