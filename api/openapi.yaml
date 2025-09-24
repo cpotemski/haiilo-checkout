@@ -1,0 +1,254 @@
+openapi: 3.1.0
+info:
+  title: Haiilo Checkout API
+  version: 0.1.0
+  description: |
+    REST API for a supermarket checkout system supporting per-session carts,
+    multi-buy offers, and dynamic pricing based on seeded catalog data.
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+paths:
+  /session:
+    post:
+      summary: Create a new checkout session
+      operationId: createSession
+      responses:
+        '201':
+          description: Session created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /checkout/items:
+    post:
+      summary: Add items to the active session cart
+      operationId: addCartItem
+      parameters:
+        - $ref: '#/components/parameters/SessionHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddItemRequest'
+      responses:
+        '200':
+          description: Item added and cart summary returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummary'
+        '400':
+          description: Invalid quantity or payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Session not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Unknown product SKU
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /checkout/items/{sku}:
+    delete:
+      summary: Remove items from the active session cart
+      operationId: removeCartItem
+      parameters:
+        - $ref: '#/components/parameters/SessionHeader'
+        - name: sku
+          in: path
+          required: true
+          description: Product SKU to remove from the cart
+          schema:
+            type: string
+        - name: qty
+          in: query
+          required: false
+          description: Optional quantity to remove; remove all if omitted
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Item removal processed and cart summary returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummary'
+        '400':
+          description: Invalid quantity argument
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Session not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Product not present in cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /checkout/summary:
+    get:
+      summary: Retrieve the current cart summary for the active session
+      operationId: getCartSummary
+      parameters:
+        - $ref: '#/components/parameters/SessionHeader'
+      responses:
+        '200':
+          description: Current cart state and totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummary'
+        '401':
+          description: Session not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  parameters:
+    SessionHeader:
+      name: X-Session-Id
+      in: header
+      required: true
+      description: Session identifier returned by the create session endpoint
+      schema:
+        type: string
+  schemas:
+    SessionResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: Identifier to use for subsequent cart requests
+        expiresIn:
+          type: integer
+          description: Time-to-live for the session in seconds
+      required:
+        - sessionId
+        - expiresIn
+    AddItemRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          description: Product SKU to add to the cart
+        qty:
+          type: integer
+          minimum: 1
+          description: Quantity to add
+      required:
+        - sku
+        - qty
+    Offer:
+      type: object
+      properties:
+        sku:
+          type: string
+        type:
+          type: string
+          enum:
+            - MULTI_BUY
+        qty:
+          type: integer
+          minimum: 1
+        price:
+          type: integer
+          minimum: 0
+      required:
+        - sku
+        - type
+        - qty
+        - price
+    SummaryItem:
+      type: object
+      properties:
+        sku:
+          type: string
+        name:
+          type: string
+        qty:
+          type: integer
+          minimum: 0
+        unitPrice:
+          type: integer
+          minimum: 0
+        offer:
+          anyOf:
+            - $ref: '#/components/schemas/Offer'
+            - type: 'null'
+        lineTotal:
+          type: integer
+          minimum: 0
+        savings:
+          type: integer
+          minimum: 0
+      required:
+        - sku
+        - name
+        - qty
+        - unitPrice
+        - lineTotal
+        - savings
+    CartSummary:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SummaryItem'
+        total:
+          type: integer
+          minimum: 0
+      required:
+        - items
+        - total
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message

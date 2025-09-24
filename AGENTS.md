@@ -12,30 +12,29 @@ Implement a supermarket checkout system that calculates total prices for items, 
   - Retrieve cart summary (products, quantities, applied offers, total)
 
 - Pricing
-  - Each product has a base price.
+  - Each product has a base price (stored as integers representing whole monetary units).
   - Prices may change (maintained via seed data).
   - Special offers exist in the form of “x items for y price”.
-  - Offers apply per product only.
+  - Offers apply per product only (at most one active offer per SKU).
   - Calculation must combine offers and unit prices optimally.
 
 - Sessions
   - Each session has its own cart.
   - Simple session handling is sufficient (unique session identifier per user/cart).
+  - Sessions are in-memory and expire on service restart.
 
 - Interface
   - Expose a REST API.
   - Endpoints for session management, cart operations, and summary retrieval.
 
 ### Non-Functional
-- Initialization
-  - Products and offers are defined in a seed file.
-  - The seed file is loaded on service startup.
-
+- Data handling
+  - The data is stored in an in-memory database
 - Validation & Error Cases
   - Unknown products must be rejected.
   - Quantities less than or equal to zero are invalid.
   - Removing more than available sets the product quantity to zero.
-  - products with quantity zero should be removed from cart
+  - Products with quantity zero should be removed from the cart.
 
 ## Data Model
 ```yaml
@@ -49,8 +48,6 @@ Offer:
   type: string       # e.g. MULTI_BUY
   qty: number        # required quantity for the offer
   price: number      # bundle price
-  validFrom: string? # optional date
-  validTo: string?   # optional date
 
 Cart:
   items:
@@ -90,11 +87,14 @@ Summary:
   - Calculate the best combination of bundles + remaining items.
 - Report savings per product.
 
+## API Contract
+- REST interface documented in `api/openapi.yaml` using the OpenAPI specification.
+
 ## Test Cases
 - Single product without an offer.
 - Exact offer quantities (e.g. 2 for 45).
 - Offer quantities + remainder (e.g. 5 items with “2 for 45”).
 - Multiple different products in the cart.
 - Session isolation: multiple users with separate carts.
-- Products with quantity < 1 should be removed from cart
+- Products with quantity < 1 should be removed from cart.
 - Invalid inputs (unknown product, invalid quantities).
