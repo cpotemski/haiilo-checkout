@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Objective
-Implement a supermarket checkout system that calculates total prices for items, applies discounts, and manages a shopping cart per session. The system must be externally accessible via a REST interface.
+Implement a supermarket checkout system that calculates total prices for items, applies discounts, and manages a shopping cart per session. The system must be externally accessible via a REST interface and built with Java using Spring Boot.
 
 ## Requirements
 
@@ -28,8 +28,13 @@ Implement a supermarket checkout system that calculates total prices for items, 
   - Endpoints for session management, cart operations, and summary retrieval.
 
 ### Non-Functional
+- Technology
+  - Service implemented with Java 21 and Spring Boot.
+  - Follow standard Spring Boot project layout with Gradle build tooling.
+  - Tests use the usual Spring/JUnit stack (JUnit 5, AssertJ, MockMvc as needed).
 - Data handling
-  - The data is stored in an in-memory database
+  - The data is stored in an in-memory database.
+  - Development profile auto-loads seed data for products and offers.
 - Validation & Error Cases
   - Unknown products must be rejected.
   - Quantities less than or equal to zero are invalid.
