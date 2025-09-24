@@ -8,9 +8,16 @@ info:
 servers:
   - url: http://localhost:3000
     description: Local development server
+tags:
+  - name: Session
+    description: Session lifecycle operations
+  - name: Checkout
+    description: Cart manipulation and summary endpoints
 paths:
   /session:
     post:
+      tags:
+        - Session
       summary: Create a new checkout session
       operationId: createSession
       responses:
@@ -28,6 +35,8 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /checkout/items:
     post:
+      tags:
+        - Checkout
       summary: Add items to the active session cart
       operationId: addCartItem
       parameters:
@@ -71,6 +80,8 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /checkout/items/{sku}:
     delete:
+      tags:
+        - Checkout
       summary: Remove items from the active session cart
       operationId: removeCartItem
       parameters:
@@ -121,6 +132,8 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /checkout/summary:
     get:
+      tags:
+        - Checkout
       summary: Retrieve the current cart summary for the active session
       operationId: getCartSummary
       parameters:
