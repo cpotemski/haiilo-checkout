@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS products (
+    sku VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    unit_price INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS offers (
+    sku VARCHAR(64) PRIMARY KEY,
+    type VARCHAR(32) NOT NULL,
+    qty INTEGER NOT NULL,
+    price INTEGER NOT NULL,
+    CONSTRAINT fk_offers_product FOREIGN KEY (sku) REFERENCES products (sku)
+);
