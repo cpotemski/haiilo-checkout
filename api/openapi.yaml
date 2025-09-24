@@ -173,12 +173,8 @@ components:
         sessionId:
           type: string
           description: Identifier to use for subsequent cart requests
-        expiresIn:
-          type: integer
-          description: Time-to-live for the session in seconds
       required:
         - sessionId
-        - expiresIn
     AddItemRequest:
       type: object
       properties:

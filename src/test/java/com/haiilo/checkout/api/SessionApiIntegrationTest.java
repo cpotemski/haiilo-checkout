@@ -33,11 +33,9 @@ class SessionApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.sessionId", Matchers.not(Matchers.blankOrNullString())))
-                .andExpect(jsonPath("$.expiresIn", Matchers.greaterThan(0)))
                 .andReturn();
 
         JsonNode payload = objectMapper.readTree(result.getResponse().getContentAsString());
         assertThat(payload.path("sessionId").asText()).isNotBlank();
-        assertThat(payload.path("expiresIn").asInt()).isGreaterThan(0);
     }
 }
