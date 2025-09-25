@@ -4,9 +4,10 @@ import com.haiilo.checkout.api.generated.CheckoutApi;
 import com.haiilo.checkout.api.generated.model.AddItemRequest;
 import com.haiilo.checkout.api.generated.model.CartSummary;
 import com.haiilo.checkout.api.generated.model.SummaryItem;
-import com.haiilo.checkout.cart.Cart;
-import com.haiilo.checkout.cart.CartLine;
 import com.haiilo.checkout.cart.CartService;
+import com.haiilo.checkout.cart.CartSummaryItem;
+import com.haiilo.checkout.cart.CartSummaryResult;
+import com.haiilo.checkout.cart.CartSummaryService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -25,9 +26,11 @@ import java.util.stream.Collectors;
 public class CheckoutController implements CheckoutApi {
 
     private final CartService cartService;
+    private final CartSummaryService cartSummaryService;
 
-    public CheckoutController(CartService cartService) {
+    public CheckoutController(CartService cartService, CartSummaryService cartSummaryService) {
         this.cartService = cartService;
+        this.cartSummaryService = cartSummaryService;
     }
 
     @Override
@@ -35,15 +38,18 @@ public class CheckoutController implements CheckoutApi {
             @NotNull @RequestHeader(value = "X-Session-Id") String xSessionId,
             @Valid @RequestBody AddItemRequest addItemRequest
     ) {
-        Cart cart = cartService.addItem(xSessionId, addItemRequest.getSku(), addItemRequest.getQty());
-        return ResponseEntity.ok(toSummary(cart));
+        CartSummaryResult summary = cartSummaryService.summarize(
+                cartService.addItem(xSessionId, addItemRequest.getSku(), addItemRequest.getQty())
+        );
+        return ResponseEntity.ok(toSummary(summary));
     }
 
     @Override
     public ResponseEntity<CartSummary> getCartSummary(
             @NotNull @RequestHeader(value = "X-Session-Id") String xSessionId
     ) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        CartSummaryResult summary = cartSummaryService.summarize(cartService.getCart(xSessionId));
+        return ResponseEntity.ok(toSummary(summary));
     }
 
     @Override
@@ -55,25 +61,26 @@ public class CheckoutController implements CheckoutApi {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    private CartSummary toSummary(Cart cart) {
-        List<SummaryItem> items = cart.getItems().stream()
+    private CartSummary toSummary(CartSummaryResult summaryResult) {
+        List<SummaryItem> items = summaryResult.items().stream()
                 .map(this::toSummaryItem)
                 .collect(Collectors.toList());
 
         CartSummary summary = new CartSummary();
         summary.setItems(items);
-        summary.setTotal(0);
+        summary.setTotal(summaryResult.total());
         return summary;
     }
 
-    private SummaryItem toSummaryItem(CartLine line) {
+    private SummaryItem toSummaryItem(CartSummaryItem summaryItem) {
         SummaryItem item = new SummaryItem();
-        item.setSku(line.sku());
-        item.setName(line.sku());
-        item.setQty(line.quantity());
-        item.setUnitPrice(0);
-        item.setLineTotal(0);
-        item.setSavings(0);
+        item.setSku(summaryItem.sku());
+        item.setName(summaryItem.name());
+        item.setQty(summaryItem.quantity());
+        item.setUnitPrice(summaryItem.unitPrice());
+        item.setOffer(null);
+        item.setLineTotal(summaryItem.lineTotal());
+        item.setSavings(summaryItem.savings());
         return item;
     }
 }

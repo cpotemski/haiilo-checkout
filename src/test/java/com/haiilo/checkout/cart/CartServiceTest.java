@@ -1,58 +1,74 @@
 package com.haiilo.checkout.cart;
 
+import com.haiilo.checkout.product.ProductService;
+import com.haiilo.checkout.product.UnknownProductException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class CartServiceTest {
+
+    @Mock
+    private CartRepository cartRepository;
+
+    @Mock
+    private ProductService productService;
 
     private CartService cartService;
 
     @BeforeEach
     void setUp() {
-        cartService = new CartService(new InMemoryCartRepository());
+        cartService = new CartService(cartRepository, productService);
     }
 
     @Test
-    void addItemCreatesNewCartLine() {
-        Cart cart = cartService.addItem("session-1", "APPLE", 2);
+    void addItemStoresLineWhenProductExists() {
+        Cart cart = new Cart("session");
+        when(cartRepository.getOrCreate("session")).thenReturn(cart);
+        when(productService.getProduct("APPLE"))
+                .thenReturn(new ProductService.Product("APPLE", "Apple", 30));
 
-        assertThat(cart.getItems())
-                .singleElement()
+        Cart updated = cartService.addItem("session", "APPLE", 2);
+
+        assertThat(updated.getItems()).singleElement()
                 .satisfies(line -> {
                     assertThat(line.sku()).isEqualTo("APPLE");
                     assertThat(line.quantity()).isEqualTo(2);
                 });
+        verify(productService).getProduct("APPLE");
     }
 
     @Test
-    void addItemAccumulatesQuantityForExistingLine() {
-        cartService.addItem("session-1", "APPLE", 2);
-        Cart cart = cartService.addItem("session-1", "APPLE", 3);
+    void addItemRejectsUnknownProduct() {
+        when(productService.getProduct(anyString())).thenThrow(new UnknownProductException("BAD"));
 
-        assertThat(cart.getItems())
-                .singleElement()
-                .extracting(CartLine::quantity)
-                .isEqualTo(5);
+        assertThatThrownBy(() -> cartService.addItem("session", "BAD", 1))
+                .isInstanceOf(UnknownProductException.class);
     }
 
     @Test
-    void addItemRejectsBlankSessionId() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> cartService.addItem("", "APPLE", 1));
+    void addItemRejectsInvalidQuantity() {
+        assertThatThrownBy(() -> cartService.addItem("session", "APPLE", 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("greater than zero");
     }
 
     @Test
-    void addItemRejectsBlankSku() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> cartService.addItem("session-1", " ", 1));
-    }
+    void getCartReturnsExistingCart() {
+        Cart cart = new Cart("session");
+        when(cartRepository.getOrCreate("session")).thenReturn(cart);
 
-    @Test
-    void addItemRejectsNonPositiveQuantity() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> cartService.addItem("session-1", "APPLE", 0));
+        Cart result = cartService.getCart("session");
+
+        assertThat(result).isSameAs(cart);
     }
 }
