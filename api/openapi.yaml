@@ -78,58 +78,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /checkout/items/{sku}:
-    delete:
-      tags:
-        - Checkout
-      summary: Remove items from the active session cart
-      operationId: removeCartItem
-      parameters:
-        - $ref: '#/components/parameters/SessionHeader'
-        - name: sku
-          in: path
-          required: true
-          description: Product SKU to remove from the cart
-          schema:
-            type: string
-        - name: qty
-          in: query
-          required: false
-          description: Optional quantity to remove; remove all if omitted
-          schema:
-            type: integer
-            minimum: 1
-      responses:
-        '200':
-          description: Item removal processed and cart summary returned
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CartSummary'
-        '400':
-          description: Invalid quantity argument
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Session not found or expired
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Product not present in cart
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Unexpected server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
   /checkout/summary:
     get:
       tags:

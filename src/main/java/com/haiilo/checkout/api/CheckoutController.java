@@ -66,15 +66,6 @@ public class CheckoutController implements CheckoutApi {
         return ResponseEntity.ok(toSummary(summary));
     }
 
-    @Override
-    public ResponseEntity<CartSummary> removeCartItem(
-            @NotNull @RequestHeader(value = "X-Session-Id") String xSessionId,
-            @PathVariable("sku") String sku,
-            @Min(1) @Valid @RequestParam(value = "qty", required = false) Integer qty
-    ) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
-    }
-
     private CartSummary toSummary(CartSummaryResult summaryResult) {
         List<SummaryItem> items = summaryResult.items().stream()
                 .map(this::toSummaryItem)

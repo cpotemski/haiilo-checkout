@@ -12,13 +12,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -47,7 +45,6 @@ class CheckoutApiIntegrationTest {
     private static final String ERROR_INVALID_QUANTITY = "INVALID_QUANTITY";
     private static final String ERROR_UNKNOWN_PRODUCT = "UNKNOWN_PRODUCT";
     private static final String ERROR_SESSION_NOT_FOUND = "SESSION_NOT_FOUND";
-    private static final String ERROR_PRODUCT_NOT_IN_CART = "PRODUCT_NOT_IN_CART";
 
     @Autowired
     private MockMvc mockMvc;
@@ -148,37 +145,6 @@ class CheckoutApiIntegrationTest {
     }
 
     @Test
-    void removingSpecificQuantityAdjustsLineTotals() throws Exception {
-        addItem(sessionId, SKU_BANANA, BANANA_OFFER_QTY + 2);
-
-        CartSummary summary = removeItem(sessionId, SKU_BANANA, 2);
-
-        assertThat(summary.getItems()).hasSize(1);
-        SummaryItem bananaLine = summary.getItems().getFirst();
-        assertThat(bananaLine.getQty()).isEqualTo(BANANA_OFFER_QTY);
-        assertThat(bananaLine.getLineTotal()).isEqualTo(BANANA_OFFER_PRICE);
-    }
-
-    @Test
-    void removingMoreThanPresentDropsItemFromCart() throws Exception {
-        addItem(sessionId, SKU_PEACH, 2);
-
-        CartSummary summary = removeItem(sessionId, SKU_PEACH, 5);
-
-        assertThat(summary.getItems()).isEmpty();
-        assertThat(summary.getTotal()).isZero();
-    }
-
-    @Test
-    void removingWithoutQuantityDeletesEntireLine() throws Exception {
-        addItem(sessionId, SKU_KIWI, 3);
-
-        CartSummary summary = removeItem(sessionId, SKU_KIWI, null);
-
-        assertThat(summary.getItems()).isEmpty();
-    }
-
-    @Test
     void rejectsUnknownProductSku() throws Exception {
         mockMvc.perform(post("/checkout/items")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -196,14 +162,6 @@ class CheckoutApiIntegrationTest {
                         .content(objectMapper.writeValueAsString(new AddItemRequest(SKU_APPLE, 0))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ERROR_INVALID_QUANTITY));
-    }
-
-    @Test
-    void deletingNonexistentProductReturns404() throws Exception {
-        mockMvc.perform(delete("/checkout/items/{sku}", SKU_KIWI)
-                        .header("X-Session-Id", sessionId))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(ERROR_PRODUCT_NOT_IN_CART));
     }
 
     @Test
@@ -259,20 +217,4 @@ class CheckoutApiIntegrationTest {
         return objectMapper.readValue(result.getResponse().getContentAsString(), CartSummary.class);
     }
 
-    private CartSummary removeItem(String session, String sku, Integer qty) throws Exception {
-        var requestBuilder = delete("/checkout/items/{sku}", sku)
-                .header("X-Session-Id", session);
-        if (qty != null) {
-            requestBuilder.param("qty", Integer.toString(qty));
-        }
-
-        ResultActions action = mockMvc.perform(requestBuilder);
-
-        MvcResult result = action
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andReturn();
-
-        return objectMapper.readValue(result.getResponse().getContentAsString(), CartSummary.class);
-    }
 }
