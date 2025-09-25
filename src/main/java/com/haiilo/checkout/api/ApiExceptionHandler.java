@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MissingRequestCookieException;
 
 import java.util.Optional;
 
@@ -54,6 +55,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(CheckoutDomainException.class)
     public ResponseEntity<ErrorResponse> handleDomainException(CheckoutDomainException ex) {
         return build(ex.errorCode().status(), ex.code(), ex.getMessage());
+    }
+
+    @ExceptionHandler(MissingRequestCookieException.class)
+    public ResponseEntity<ErrorResponse> handleMissingCookie(MissingRequestCookieException ex) {
+        return build(CheckoutErrorCode.SESSION_NOT_FOUND.status(),
+                CheckoutErrorCode.SESSION_NOT_FOUND.code(),
+                "Session cookie '%s' is required".formatted(ex.getCookieName()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

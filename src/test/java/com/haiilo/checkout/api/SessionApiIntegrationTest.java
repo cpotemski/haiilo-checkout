@@ -2,6 +2,7 @@ package com.haiilo.checkout.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,13 @@ class SessionApiIntegrationTest {
                 .andReturn();
 
         JsonNode payload = objectMapper.readTree(result.getResponse().getContentAsString());
-        assertThat(payload.path("sessionId").asText()).isNotBlank();
+        String sessionId = payload.path("sessionId").asText();
+        assertThat(sessionId).isNotBlank();
+
+        Cookie cookie = result.getResponse().getCookie("sessionId");
+        assertThat(cookie).isNotNull();
+        assertThat(cookie.getValue()).isEqualTo(sessionId);
+        assertThat(cookie.isHttpOnly()).isTrue();
+        assertThat(cookie.getPath()).isEqualTo("/");
     }
 }

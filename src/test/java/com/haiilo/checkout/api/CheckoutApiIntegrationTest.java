@@ -1,9 +1,11 @@
 package com.haiilo.checkout.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.haiilo.checkout.api.generated.model.AddItemRequest;
 import com.haiilo.checkout.api.generated.model.CartSummary;
 import com.haiilo.checkout.api.generated.model.SummaryItem;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,16 +54,16 @@ class CheckoutApiIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private String sessionId;
+    private SessionHandle session;
 
     @BeforeEach
     void setUp() throws Exception {
-        sessionId = createSession();
+        session = createSession();
     }
 
     @Test
     void addSingleProductWithoutOfferReturnsExpectedSummary() throws Exception {
-        CartSummary summary = addItem(sessionId, SKU_PEACH, 2);
+        CartSummary summary = addItem(session, SKU_PEACH, 2);
 
         assertThat(summary.getTotal()).isEqualTo(PRICE_PEACH * 2);
         assertThat(summary.getItems()).hasSize(1);
@@ -77,7 +79,7 @@ class CheckoutApiIntegrationTest {
 
     @Test
     void appliesMultiBuyOfferOnExactBundle() throws Exception {
-        CartSummary summary = addItem(sessionId, SKU_APPLE, APPLE_OFFER_QTY);
+        CartSummary summary = addItem(session, SKU_APPLE, APPLE_OFFER_QTY);
 
         assertThat(summary.getTotal()).isEqualTo(APPLE_OFFER_PRICE);
         SummaryItem appleLine = summary.getItems().getFirst();
@@ -90,7 +92,7 @@ class CheckoutApiIntegrationTest {
 
     @Test
     void appliesMultiBuyOfferWithRemainderUnits() throws Exception {
-        CartSummary summary = addItem(sessionId, SKU_BANANA, BANANA_OFFER_QTY + 2);
+        CartSummary summary = addItem(session, SKU_BANANA, BANANA_OFFER_QTY + 2);
 
         int expectedTotal = BANANA_OFFER_PRICE + (PRICE_BANANA * 2);
         int expectedSavings = (PRICE_BANANA * (BANANA_OFFER_QTY + 2)) - expectedTotal;
@@ -104,9 +106,9 @@ class CheckoutApiIntegrationTest {
 
     @Test
     void aggregatesMultipleProductsInSummary() throws Exception {
-        addItem(sessionId, SKU_APPLE, APPLE_OFFER_QTY);
-        CartSummary summary = addItem(sessionId, SKU_BANANA, BANANA_OFFER_QTY + 2);
-        summary = addItem(sessionId, SKU_KIWI, 4);
+        addItem(session, SKU_APPLE, APPLE_OFFER_QTY);
+        CartSummary summary = addItem(session, SKU_BANANA, BANANA_OFFER_QTY + 2);
+        summary = addItem(session, SKU_KIWI, 4);
 
         int expectedBananaTotal = BANANA_OFFER_PRICE + (PRICE_BANANA * 2);
         int expectedBananaSavings = (PRICE_BANANA * (BANANA_OFFER_QTY + 2)) - expectedBananaTotal;
@@ -135,10 +137,10 @@ class CheckoutApiIntegrationTest {
 
     @Test
     void summaryEndpointReflectsCurrentCartState() throws Exception {
-        addItem(sessionId, SKU_APPLE, APPLE_OFFER_QTY);
-        addItem(sessionId, SKU_KIWI, 1);
+        addItem(session, SKU_APPLE, APPLE_OFFER_QTY);
+        addItem(session, SKU_KIWI, 1);
 
-        CartSummary summary = getSummary(sessionId);
+        CartSummary summary = getSummary(session);
 
         assertThat(summary.getItems()).hasSize(2);
         assertThat(summary.getTotal()).isEqualTo(APPLE_OFFER_PRICE + PRICE_KIWI);
@@ -148,7 +150,7 @@ class CheckoutApiIntegrationTest {
     void rejectsUnknownProductSku() throws Exception {
         mockMvc.perform(post("/checkout/items")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Session-Id", sessionId)
+                        .cookie(session.cookie())
                         .content(objectMapper.writeValueAsString(new AddItemRequest("UNKNOWN", 1))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(ERROR_UNKNOWN_PRODUCT));
@@ -158,7 +160,7 @@ class CheckoutApiIntegrationTest {
     void rejectsQuantitiesBelowOne() throws Exception {
         mockMvc.perform(post("/checkout/items")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Session-Id", sessionId)
+                        .cookie(session.cookie())
                         .content(objectMapper.writeValueAsString(new AddItemRequest(SKU_APPLE, 0))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ERROR_INVALID_QUANTITY));
@@ -167,38 +169,59 @@ class CheckoutApiIntegrationTest {
     @Test
     void summaryWithUnknownSessionReturns401() throws Exception {
         mockMvc.perform(get("/checkout/summary")
-                        .header("X-Session-Id", "missing-session"))
+                        .cookie(new Cookie("sessionId", "missing-session")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(ERROR_SESSION_NOT_FOUND));
+    }
+
+    @Test
+    void missingSessionCookieReturns401() throws Exception {
+        mockMvc.perform(get("/checkout/summary"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(ERROR_SESSION_NOT_FOUND));
     }
 
     @Test
     void sessionsAreIsolated() throws Exception {
-        String otherSession = createSession();
+        SessionHandle otherSession = createSession();
 
-        addItem(sessionId, SKU_KIWI, 1);
+        addItem(session, SKU_KIWI, 1);
         addItem(otherSession, SKU_APPLE, APPLE_OFFER_QTY);
 
-        CartSummary firstSummary = getSummary(sessionId);
+        CartSummary firstSummary = getSummary(session);
         CartSummary secondSummary = getSummary(otherSession);
 
         assertThat(firstSummary.getItems()).extracting(SummaryItem::getSku).containsExactly(SKU_KIWI);
         assertThat(secondSummary.getItems()).extracting(SummaryItem::getSku).containsExactly(SKU_APPLE);
     }
 
-    private String createSession() throws Exception {
+    @Test
+    void sessionCookieDrivesCartOperations() throws Exception {
+        CartSummary summary = addItem(session, SKU_PEACH, 1);
+        assertThat(summary.getItems()).extracting(SummaryItem::getSku).containsExactly(SKU_PEACH);
+
+        CartSummary viaSummary = getSummary(session);
+        assertThat(viaSummary.getItems()).extracting(SummaryItem::getSku).containsExactly(SKU_PEACH);
+    }
+
+    private SessionHandle createSession() throws Exception {
         MvcResult result = mockMvc.perform(post("/session"))
                 .andExpect(status().isCreated())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andReturn();
 
-        return objectMapper.readTree(result.getResponse().getContentAsString()).path("sessionId").asText();
+        ObjectNode payload = (ObjectNode) objectMapper.readTree(result.getResponse().getContentAsString());
+        String id = payload.path("sessionId").asText();
+        Cookie cookie = result.getResponse().getCookie("sessionId");
+        assertThat(id).isNotBlank();
+        assertThat(cookie).isNotNull();
+        return new SessionHandle(id, cookie);
     }
 
-    private CartSummary addItem(String session, String sku, int qty) throws Exception {
+    private CartSummary addItem(SessionHandle session, String sku, int qty) throws Exception {
         MvcResult result = mockMvc.perform(post("/checkout/items")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Session-Id", session)
+                        .cookie(session.cookie())
                         .content(objectMapper.writeValueAsString(new AddItemRequest(sku, qty))))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -207,9 +230,9 @@ class CheckoutApiIntegrationTest {
         return objectMapper.readValue(result.getResponse().getContentAsString(), CartSummary.class);
     }
 
-    private CartSummary getSummary(String session) throws Exception {
+    private CartSummary getSummary(SessionHandle session) throws Exception {
         MvcResult result = mockMvc.perform(get("/checkout/summary")
-                        .header("X-Session-Id", session))
+                        .cookie(session.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andReturn();
@@ -217,4 +240,5 @@ class CheckoutApiIntegrationTest {
         return objectMapper.readValue(result.getResponse().getContentAsString(), CartSummary.class);
     }
 
+    private record SessionHandle(String id, Cookie cookie) { }
 }

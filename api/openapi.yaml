@@ -23,6 +23,11 @@ paths:
       responses:
         '201':
           description: Session created successfully
+          headers:
+            Set-Cookie:
+              description: Issued `sessionId` cookie for subsequent requests.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -40,7 +45,7 @@ paths:
       summary: Add items to the active session cart
       operationId: addCartItem
       parameters:
-        - $ref: '#/components/parameters/SessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
       requestBody:
         required: true
         content:
@@ -85,7 +90,7 @@ paths:
       summary: Retrieve the current cart summary for the active session
       operationId: getCartSummary
       parameters:
-        - $ref: '#/components/parameters/SessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
       responses:
         '200':
           description: Current cart state and totals
@@ -107,11 +112,11 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   parameters:
-    SessionHeader:
-      name: X-Session-Id
-      in: header
+    SessionCookie:
+      name: sessionId
+      in: cookie
       required: true
-      description: Session identifier returned by the create session endpoint
+      description: Session identifier issued via Set-Cookie.
       schema:
         type: string
   schemas:

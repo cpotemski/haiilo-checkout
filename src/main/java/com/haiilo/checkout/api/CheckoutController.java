@@ -14,8 +14,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.stream.Collectors;
@@ -41,22 +41,22 @@ public class CheckoutController implements CheckoutApi {
 
     @Override
     public ResponseEntity<CartSummary> addCartItem(
-            @NotNull @RequestHeader(value = "X-Session-Id") String xSessionId,
+            @NotNull @CookieValue(name = "sessionId") String sessionId,
             @Valid @RequestBody AddItemRequest addItemRequest
     ) {
-        sessionService.requireSession(xSessionId);
+        sessionService.requireSession(sessionId);
         CartSummaryResult summary = cartSummaryService.summarize(
-                cartService.addItem(xSessionId, addItemRequest.getSku(), addItemRequest.getQty())
+                cartService.addItem(sessionId, addItemRequest.getSku(), addItemRequest.getQty())
         );
         return ResponseEntity.ok(toSummary(summary));
     }
 
     @Override
     public ResponseEntity<CartSummary> getCartSummary(
-            @NotNull @RequestHeader(value = "X-Session-Id") String xSessionId
+            @NotNull @CookieValue(name = "sessionId") String sessionId
     ) {
-        sessionService.requireSession(xSessionId);
-        CartSummaryResult summary = cartSummaryService.summarize(cartService.getCart(xSessionId));
+        sessionService.requireSession(sessionId);
+        CartSummaryResult summary = cartSummaryService.summarize(cartService.getCart(sessionId));
         return ResponseEntity.ok(toSummary(summary));
     }
 

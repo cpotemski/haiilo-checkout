@@ -2,6 +2,7 @@ package com.haiilo.checkout.api;
 
 import com.haiilo.checkout.session.SessionService;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -29,7 +30,7 @@ class CheckoutControllerTest {
 
         mockMvc.perform(post("/checkout/items")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Session-Id", sessionId)
+                        .cookie(new Cookie("sessionId", sessionId))
                         .content("{\"sku\":\"APPLE\",\"qty\":2}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].sku").value("APPLE"))
