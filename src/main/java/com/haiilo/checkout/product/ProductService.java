@@ -2,13 +2,14 @@ package com.haiilo.checkout.product;
 
 import com.haiilo.checkout.common.error.SkuRequiredException;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static com.haiilo.checkout.common.validation.Preconditions.requireHasText;
 
 @Service
 public class ProductService {
@@ -20,9 +21,7 @@ public class ProductService {
     }
 
     public Product getProduct(String sku) {
-        if (!StringUtils.hasText(sku)) {
-            throw new SkuRequiredException();
-        }
+        requireHasText(sku, SkuRequiredException::new);
         return productRepository.findById(sku)
                 .map(this::toProduct)
                 .orElseThrow(() -> new UnknownProductException(sku));
@@ -33,7 +32,7 @@ public class ProductService {
             return Map.of();
         }
         List<String> distinctSkus = skus.stream()
-                .filter(StringUtils::hasText)
+                .filter(value -> value != null && !value.isBlank())
                 .distinct()
                 .collect(Collectors.toList());
         if (distinctSkus.isEmpty()) {

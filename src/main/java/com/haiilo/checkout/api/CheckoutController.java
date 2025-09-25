@@ -74,7 +74,6 @@ public class CheckoutController implements CheckoutApi {
         item.setName(summaryItem.name());
         item.setQty(summaryItem.quantity());
         item.setUnitPrice(summaryItem.unitPrice());
-        item.setOffer(null);
         item.setLineTotal(summaryItem.lineTotal());
         item.setSavings(summaryItem.savings());
         return item;

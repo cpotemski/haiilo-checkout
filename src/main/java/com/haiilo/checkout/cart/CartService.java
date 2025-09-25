@@ -4,7 +4,9 @@ import com.haiilo.checkout.common.error.InvalidQuantityException;
 import com.haiilo.checkout.common.error.SkuRequiredException;
 import com.haiilo.checkout.product.ProductService;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
+
+import static com.haiilo.checkout.common.validation.Preconditions.requireGreaterZero;
+import static com.haiilo.checkout.common.validation.Preconditions.requireHasText;
 
 @Service
 public class CartService {
@@ -18,10 +20,8 @@ public class CartService {
     }
 
     public Cart addItem(String sessionId, String sku, int quantity) {
-        requireSku(sku);
-        if (quantity <= 0) {
-            throw new InvalidQuantityException(quantity);
-        }
+        requireHasText(sku, SkuRequiredException::new);
+        requireGreaterZero(quantity, () -> new InvalidQuantityException(quantity));
 
         productService.getProduct(sku);
 
@@ -32,11 +32,5 @@ public class CartService {
 
     public Cart getCart(String sessionId) {
         return cartRepository.getOrCreate(sessionId);
-    }
-
-    private void requireSku(String sku) {
-        if (!StringUtils.hasText(sku)) {
-            throw new SkuRequiredException();
-        }
     }
 }

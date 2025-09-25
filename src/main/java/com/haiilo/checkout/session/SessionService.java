@@ -1,11 +1,12 @@
 package com.haiilo.checkout.session;
 
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import static com.haiilo.checkout.common.validation.Preconditions.requireHasText;
 
 @Service
 public class SessionService {
@@ -19,8 +20,9 @@ public class SessionService {
     }
 
     public void requireSession(String sessionId) {
-        if (!StringUtils.hasText(sessionId) || !activeSessions.contains(sessionId)) {
-            throw new SessionNotFoundException(sessionId);
+        String normalizedSessionId = requireHasText(sessionId, () -> new SessionNotFoundException(sessionId));
+        if (!activeSessions.contains(normalizedSessionId)) {
+            throw new SessionNotFoundException(normalizedSessionId);
         }
     }
 }

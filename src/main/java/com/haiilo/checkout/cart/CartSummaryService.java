@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.haiilo.checkout.common.validation.Preconditions.requireNonNull;
+
 @Service
 public class CartSummaryService {
 
@@ -35,10 +37,10 @@ public class CartSummaryService {
         int total = 0;
 
         for (CartLine line : lines) {
-            ProductService.Product product = products.get(line.sku());
-            if (product == null) {
-                throw new UnknownProductException(line.sku());
-            }
+            ProductService.Product product = requireNonNull(
+                    products.get(line.sku()),
+                    () -> new UnknownProductException(line.sku())
+            );
 
             int unitPrice = product.unitPrice();
             int quantity = line.quantity();

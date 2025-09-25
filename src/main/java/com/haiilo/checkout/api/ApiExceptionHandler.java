@@ -19,6 +19,7 @@ public class ApiExceptionHandler {
 
     private static final String CODE_INVALID_REQUEST = "INVALID_REQUEST";
 
+    //TODO: not really happy with this part
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
         FieldError first = ex.getBindingResult().getFieldErrors().stream().findFirst().orElse(null);
@@ -32,6 +33,7 @@ public class ApiExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, CODE_INVALID_REQUEST, message);
     }
 
+    //TODO: not really happy with this part
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
         Optional<ConstraintViolation<?>> quantityViolation = ex.getConstraintViolations().stream()
