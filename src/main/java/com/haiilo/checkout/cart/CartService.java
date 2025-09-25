@@ -1,7 +1,10 @@
 package com.haiilo.checkout.cart;
 
+import com.haiilo.checkout.common.error.InvalidQuantityException;
+import com.haiilo.checkout.common.error.SkuRequiredException;
 import com.haiilo.checkout.product.ProductService;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 @Service
 public class CartService {
@@ -15,8 +18,9 @@ public class CartService {
     }
 
     public Cart addItem(String sessionId, String sku, int quantity) {
+        requireSku(sku);
         if (quantity <= 0) {
-            throw new IllegalArgumentException("Quantity must be greater than zero");
+            throw new InvalidQuantityException(quantity);
         }
 
         productService.getProduct(sku);
@@ -28,5 +32,11 @@ public class CartService {
 
     public Cart getCart(String sessionId) {
         return cartRepository.getOrCreate(sessionId);
+    }
+
+    private void requireSku(String sku) {
+        if (!StringUtils.hasText(sku)) {
+            throw new SkuRequiredException();
+        }
     }
 }

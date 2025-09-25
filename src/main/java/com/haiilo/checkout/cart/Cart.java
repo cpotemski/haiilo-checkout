@@ -1,5 +1,6 @@
 package com.haiilo.checkout.cart;
 
+import com.haiilo.checkout.common.error.SkuRequiredException;
 import lombok.Getter;
 
 import java.util.LinkedHashMap;
@@ -30,6 +31,7 @@ public class Cart {
     }
 
     synchronized void addItem(String sku, int quantity) {
+        requireSku(sku);
         lines.merge(sku,
                 new CartLine(sku, quantity),
                 (existing, added) -> existing.incrementedBy(added.quantity()));
@@ -37,5 +39,11 @@ public class Cart {
 
     public synchronized List<CartLine> getItems() {
         return List.copyOf(lines.values());
+    }
+
+    private void requireSku(String sku) {
+        if (sku == null || sku.isBlank()) {
+            throw new SkuRequiredException();
+        }
     }
 }

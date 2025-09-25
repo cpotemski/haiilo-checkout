@@ -1,5 +1,6 @@
 package com.haiilo.checkout.cart;
 
+import com.haiilo.checkout.common.error.InvalidQuantityException;
 import com.haiilo.checkout.product.ProductService;
 import com.haiilo.checkout.product.UnknownProductException;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,8 +59,7 @@ class CartServiceTest {
     @Test
     void addItemRejectsInvalidQuantity() {
         assertThatThrownBy(() -> cartService.addItem("session", "APPLE", 0))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("greater than zero");
+                .isInstanceOf(InvalidQuantityException.class);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.haiilo.checkout.product;
 
+import com.haiilo.checkout.common.error.SkuRequiredException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -20,7 +21,7 @@ public class ProductService {
 
     public Product getProduct(String sku) {
         if (!StringUtils.hasText(sku)) {
-            throw new IllegalArgumentException("SKU must not be blank");
+            throw new SkuRequiredException();
         }
         return productRepository.findById(sku)
                 .map(this::toProduct)

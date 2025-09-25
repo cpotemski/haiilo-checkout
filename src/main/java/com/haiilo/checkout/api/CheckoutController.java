@@ -10,17 +10,11 @@ import com.haiilo.checkout.cart.CartSummaryResult;
 import com.haiilo.checkout.cart.CartSummaryService;
 import com.haiilo.checkout.session.SessionService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import org.openapitools.jackson.nullable.JsonNullable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -48,9 +42,6 @@ public class CheckoutController implements CheckoutApi {
             @Valid @RequestBody AddItemRequest addItemRequest
     ) {
         sessionService.requireSession(xSessionId);
-        if (!StringUtils.hasText(addItemRequest.getSku())) {
-            throw new IllegalArgumentException("SKU must not be blank");
-        }
         CartSummaryResult summary = cartSummaryService.summarize(
                 cartService.addItem(xSessionId, addItemRequest.getSku(), addItemRequest.getQty())
         );

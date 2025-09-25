@@ -129,6 +129,7 @@ components:
         sku:
           type: string
           description: Product SKU to add to the cart
+          minLength: 1
         qty:
           type: integer
           minimum: 1

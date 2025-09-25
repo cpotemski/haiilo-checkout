@@ -1,12 +1,11 @@
 package com.haiilo.checkout.product;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
+import com.haiilo.checkout.common.error.CheckoutDomainException;
+import com.haiilo.checkout.common.error.CheckoutErrorCode;
 
-@ResponseStatus(HttpStatus.NOT_FOUND)
-public class UnknownProductException extends RuntimeException {
+public class UnknownProductException extends CheckoutDomainException {
 
     public UnknownProductException(String sku) {
-        super("Unknown product with SKU '%s'".formatted(sku));
+        super(CheckoutErrorCode.UNKNOWN_PRODUCT, "Unknown product with SKU '%s'".formatted(sku));
     }
 }
