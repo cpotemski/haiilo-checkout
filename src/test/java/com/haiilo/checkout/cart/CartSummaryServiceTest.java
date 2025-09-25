@@ -1,5 +1,7 @@
 package com.haiilo.checkout.cart;
 
+import com.haiilo.checkout.offer.OfferService;
+import com.haiilo.checkout.offer.OfferType;
 import com.haiilo.checkout.product.ProductService;
 import com.haiilo.checkout.product.UnknownProductException;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,11 +23,14 @@ class CartSummaryServiceTest {
     @Mock
     private ProductService productService;
 
+    @Mock
+    private OfferService offerService;
+
     private CartSummaryService cartSummaryService;
 
     @BeforeEach
     void setUp() {
-        cartSummaryService = new CartSummaryService(productService);
+        cartSummaryService = new CartSummaryService(productService, offerService);
     }
 
     @Test
@@ -46,6 +51,7 @@ class CartSummaryServiceTest {
         when(productService.getProducts(any())).thenReturn(
                 Map.of("APPLE", new ProductService.Product("APPLE", "Apple", 30))
         );
+        when(offerService.getOffers(any())).thenReturn(Map.of());
 
         CartSummaryResult result = cartSummaryService.summarize(cart);
 
@@ -67,9 +73,34 @@ class CartSummaryServiceTest {
         cart.addItem("MISSING", 1);
 
         when(productService.getProducts(any())).thenReturn(Map.of());
+        when(offerService.getOffers(any())).thenReturn(Map.of());
 
         assertThatThrownBy(() -> cartSummaryService.summarize(cart))
                 .isInstanceOf(UnknownProductException.class)
                 .hasMessageContaining("MISSING");
+    }
+
+    @Test
+    void summarizeAppliesMultiBuyOffer() {
+        Cart cart = new Cart("session");
+        cart.addItem("APPLE", 5);
+
+        when(productService.getProducts(any())).thenReturn(
+                Map.of("APPLE", new ProductService.Product("APPLE", "Apple", 30))
+        );
+        when(offerService.getOffers(any())).thenReturn(
+                Map.of("APPLE", new OfferService.Offer("APPLE", OfferType.MULTI_BUY, 2, 45))
+        );
+
+        CartSummaryResult result = cartSummaryService.summarize(cart);
+
+        assertThat(result.total()).isEqualTo(120);
+        assertThat(result.items()).singleElement()
+                .satisfies(item -> {
+                    assertThat(item.lineTotal()).isEqualTo(120);
+                    assertThat(item.savings()).isEqualTo((30 * 5) - 120);
+                    assertThat(item.offer()).isNotNull();
+                    assertThat(item.offer().type()).isEqualTo(OfferType.MULTI_BUY);
+                });
     }
 }

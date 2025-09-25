@@ -34,6 +34,9 @@ class CheckoutControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].sku").value("APPLE"))
                 .andExpect(jsonPath("$.items[0].qty").value(2))
-                .andExpect(jsonPath("$.total").value(60));
+                .andExpect(jsonPath("$.items[0].offer.sku").value("APPLE"))
+                .andExpect(jsonPath("$.items[0].offer.type").value("MULTI_BUY"))
+                .andExpect(jsonPath("$.items[0].savings").value(15))
+                .andExpect(jsonPath("$.total").value(45));
     }
 }
