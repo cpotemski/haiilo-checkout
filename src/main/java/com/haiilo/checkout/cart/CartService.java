@@ -2,7 +2,6 @@ package com.haiilo.checkout.cart;
 
 import com.haiilo.checkout.product.ProductService;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 @Service
 public class CartService {
@@ -16,12 +15,6 @@ public class CartService {
     }
 
     public Cart addItem(String sessionId, String sku, int quantity) {
-        if (!StringUtils.hasText(sessionId)) {
-            throw new IllegalArgumentException("Session id must not be blank");
-        }
-        if (!StringUtils.hasText(sku)) {
-            throw new IllegalArgumentException("SKU must not be blank");
-        }
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than zero");
         }
@@ -34,9 +27,6 @@ public class CartService {
     }
 
     public Cart getCart(String sessionId) {
-        if (!StringUtils.hasText(sessionId)) {
-            throw new IllegalArgumentException("Session id must not be blank");
-        }
         return cartRepository.getOrCreate(sessionId);
     }
 }

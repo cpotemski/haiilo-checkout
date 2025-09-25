@@ -1,5 +1,7 @@
 package com.haiilo.checkout.api;
 
+import com.haiilo.checkout.session.SessionService;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -18,15 +20,20 @@ class CheckoutControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private SessionService sessionService;
+
     @Test
     void addCartItemReturnsUpdatedSummary() throws Exception {
+        String sessionId = sessionService.createSession();
+
         mockMvc.perform(post("/checkout/items")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Session-Id", "session-123")
+                        .header("X-Session-Id", sessionId)
                         .content("{\"sku\":\"APPLE\",\"qty\":2}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].sku").value("APPLE"))
                 .andExpect(jsonPath("$.items[0].qty").value(2))
-                .andExpect(jsonPath("$.total").value(0));
+                .andExpect(jsonPath("$.total").value(60));
     }
 }
