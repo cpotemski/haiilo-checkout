@@ -29,6 +29,13 @@ SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
 ```
 The service listens on `http://localhost:3000`.
 
+## Manual Testing via Swagger UI
+- Keep the application running with the `dev` profile as shown above; the Swagger UI is only exposed for local development.
+- Open `http://localhost:3000/swagger-ui/index.html` in a browser to explore the documented endpoints.
+- Hit **Try it out** on `POST /session` to create a session, then copy the `sessionId` value from the JSON response (or the `Set-Cookie` header).
+- For `POST /checkout/items` and `GET /checkout/summary`, paste that value into the `sessionId (cookie)` field before executing each request; Swagger UI does not automatically replay cookies, while real clients get the cookie set by the API.
+- When you need a fresh cart, repeat the session creation step and update the cookie field with the new value.
+
 ## Testing
 Run the tests with:
 ```bash
