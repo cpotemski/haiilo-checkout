@@ -10,3 +10,9 @@ spring:
     init:
       data-locations: classpath:data.sql
       schema-locations: classpath:schema.sql
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
