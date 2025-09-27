@@ -3,53 +3,37 @@ package com.haiilo.checkout.api;
 import com.haiilo.checkout.api.generated.model.ErrorResponse;
 import com.haiilo.checkout.common.error.CheckoutDomainException;
 import com.haiilo.checkout.common.error.CheckoutErrorCode;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MissingRequestCookieException;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
     private static final String CODE_INVALID_REQUEST = "INVALID_REQUEST";
+    private static final Map<String, ValidationMapping> VALIDATION_MAPPINGS = Map.of(
+            "qty", new ValidationMapping(CheckoutErrorCode.INVALID_QUANTITY, "Quantity must be greater than zero")
+    );
 
-    //TODO: not really happy with this part
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
-        FieldError first = ex.getBindingResult().getFieldErrors().stream().findFirst().orElse(null);
-        if (first != null && "qty".equals(first.getField())) {
-            return build(CheckoutErrorCode.INVALID_QUANTITY.status(), CheckoutErrorCode.INVALID_QUANTITY.code(),
-                    "Quantity must be greater than zero");
-        }
-        String message = first != null
-                ? "Field '%s' %s".formatted(first.getField(), first.getDefaultMessage())
-                : "Request payload validation failed";
-        return build(HttpStatus.BAD_REQUEST, CODE_INVALID_REQUEST, message);
+        return handleValidationErrors(ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> new ValidationFailure(error.getField(), error.getDefaultMessage())));
     }
 
-    //TODO: not really happy with this part
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
-        Optional<ConstraintViolation<?>> quantityViolation = ex.getConstraintViolations().stream()
-                .filter(violation -> violation.getPropertyPath().toString().endsWith("qty"))
-                .findFirst();
-        if (quantityViolation.isPresent()) {
-            return build(CheckoutErrorCode.INVALID_QUANTITY.status(), CheckoutErrorCode.INVALID_QUANTITY.code(),
-                    "Quantity must be greater than zero");
-        }
-
-        ConstraintViolation<?> first = ex.getConstraintViolations().stream().findFirst().orElse(null);
-        String message = first != null
-                ? "%s %s".formatted(first.getPropertyPath(), first.getMessage())
-                : "Constraint violation";
-        return build(HttpStatus.BAD_REQUEST, CODE_INVALID_REQUEST, message);
+        return handleValidationErrors(ex.getConstraintViolations().stream()
+                .map(violation -> new ValidationFailure(normalizeFieldName(violation.getPropertyPath().toString()),
+                        violation.getMessage())));
     }
 
     @ExceptionHandler(CheckoutDomainException.class)
@@ -76,4 +60,48 @@ public class ApiExceptionHandler {
         body.setMessage(message);
         return ResponseEntity.status(status).body(body);
     }
+
+    private ResponseEntity<ErrorResponse> handleValidationErrors(Stream<ValidationFailure> failures) {
+        ValidationFailure first = failures.findFirst().orElse(null);
+        if (first == null) {
+            return build(HttpStatus.BAD_REQUEST, CODE_INVALID_REQUEST, "Request validation failed");
+        }
+
+        String field = normalizeFieldName(first.field());
+        ValidationMapping mapping = VALIDATION_MAPPINGS.get(field);
+        if (mapping != null) {
+            String message = mapping.message() != null
+                    ? mapping.message()
+                    : defaultValidationMessage(field, first.message());
+            return build(mapping.errorCode().status(), mapping.errorCode().code(), message);
+        }
+
+        String message = defaultValidationMessage(field, first.message());
+        return build(HttpStatus.BAD_REQUEST, CODE_INVALID_REQUEST, message);
+    }
+
+    private String defaultValidationMessage(String field, String violationMessage) {
+        if (violationMessage == null || violationMessage.isBlank()) {
+            return "Request payload validation failed";
+        }
+        if (field == null || field.isBlank()) {
+            return violationMessage;
+        }
+        return "Field '%s' %s".formatted(field, violationMessage);
+    }
+
+    private static String normalizeFieldName(String rawField) {
+        if (rawField == null || rawField.isBlank()) {
+            return rawField;
+        }
+        int lastDot = rawField.lastIndexOf('.');
+        if (lastDot >= 0 && lastDot + 1 < rawField.length()) {
+            return rawField.substring(lastDot + 1);
+        }
+        return rawField;
+    }
+
+    private record ValidationFailure(String field, String message) { }
+
+    private record ValidationMapping(CheckoutErrorCode errorCode, String message) { }
 }
