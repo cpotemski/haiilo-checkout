@@ -8,7 +8,6 @@ Implement a supermarket checkout system that calculates total prices for items, 
 ### Functional
 - Cart Operations
   - Add product
-  - Remove product
   - Retrieve cart summary (products, quantities, applied offers, total)
 
 - Pricing
@@ -79,10 +78,6 @@ Summary:
   Add a product to the cart.  
   Input: product identifier, quantity.
 
-- DELETE /checkout/items/{sku}  
-  Remove a product from the cart.  
-  Input: product identifier, optional quantity.
-
 - GET /checkout/summary  
   Return current cart state including applied offers and total.
 
@@ -101,5 +96,4 @@ Summary:
 - Offer quantities + remainder (e.g. 5 items with “2 for 45”).
 - Multiple different products in the cart.
 - Session isolation: multiple users with separate carts.
-- Products with quantity < 1 should be removed from cart.
 - Invalid inputs (unknown product, invalid quantities).
